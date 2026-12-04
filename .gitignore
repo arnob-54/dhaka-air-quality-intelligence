@@ -1,0 +1,15 @@
+# python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# os / editor
+.DS_Store
+Thumbs.db
+
+# scratch outputs of a re-run (the shipped ones are committed)
+data/download_log.json
+db/*.db-journal
+db/*.db-shm
+db/*.db-wal
