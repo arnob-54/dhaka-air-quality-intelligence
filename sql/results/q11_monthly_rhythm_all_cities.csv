@@ -1,0 +1,84 @@
+city,month,mean_pm25
+Colombo,1,29.0
+Colombo,2,32.1
+Colombo,3,33.6
+Colombo,4,15.2
+Colombo,5,13.6
+Colombo,6,11.0
+Colombo,7,13.4
+Colombo,8,11.7
+Colombo,9,10.9
+Colombo,10,14.2
+Colombo,11,19.7
+Dhaka,1,206.4
+Dhaka,2,161.7
+Dhaka,3,126.6
+Dhaka,4,82.5
+Dhaka,5,64.4
+Dhaka,6,47.3
+Dhaka,7,32.8
+Dhaka,8,43.3
+Dhaka,9,46.1
+Dhaka,10,71.6
+Dhaka,11,117.0
+Dhaka,12,174.6
+Karachi,1,102.7
+Karachi,2,66.0
+Karachi,3,46.7
+Karachi,4,31.3
+Karachi,5,24.4
+Karachi,6,27.8
+Karachi,7,29.0
+Karachi,8,21.7
+Karachi,9,27.7
+Karachi,10,40.1
+Karachi,11,85.1
+Karachi,12,95.9
+Lahore,1,226.1
+Lahore,2,184.5
+Lahore,3,90.2
+Lahore,4,84.1
+Lahore,5,79.1
+Lahore,6,59.7
+Lahore,7,52.6
+Lahore,8,48.7
+Lahore,9,61.9
+Lahore,10,125.1
+Lahore,11,289.9
+Lahore,12,281.3
+Mumbai,1,87.9
+Mumbai,2,72.1
+Mumbai,3,48.8
+Mumbai,4,31.7
+Mumbai,5,25.1
+Mumbai,6,14.1
+Mumbai,7,11.0
+Mumbai,8,10.6
+Mumbai,9,13.3
+Mumbai,10,41.7
+Mumbai,11,72.7
+Mumbai,12,84.9
+New Delhi,1,203.7
+New Delhi,2,117.1
+New Delhi,3,79.2
+New Delhi,4,79.0
+New Delhi,5,56.4
+New Delhi,6,46.5
+New Delhi,7,30.9
+New Delhi,8,27.4
+New Delhi,9,32.5
+New Delhi,10,84.7
+New Delhi,11,215.2
+New Delhi,12,190.0
+Rangoon,1,43.2
+Rangoon,2,50.1
+Rangoon,3,43.1
+Rangoon,4,33.4
+Rangoon,5,15.8
+Rangoon,6,6.4
+Rangoon,7,4.6
+Rangoon,8,5.1
+Rangoon,9,6.8
+Rangoon,10,11.3
+Rangoon,11,20.4
+Rangoon,12,29.3

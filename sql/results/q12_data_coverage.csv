@@ -1,0 +1,63 @@
+city,year,days_present,pct_hours_valid
+Colombo,2017,77,78.2
+Colombo,2018,364,69.0
+Colombo,2019,361,88.3
+Colombo,2020,333,75.3
+Colombo,2021,282,43.4
+Colombo,2022,258,45.4
+Colombo,2023,265,38.8
+Colombo,2024,287,19.4
+Colombo,2025,63,1.9
+Dhaka,2016,53,96.5
+Dhaka,2017,325,87.1
+Dhaka,2018,363,58.1
+Dhaka,2019,365,94.8
+Dhaka,2020,365,93.4
+Dhaka,2021,354,86.9
+Dhaka,2022,251,85.3
+Dhaka,2023,313,95.1
+Dhaka,2024,365,94.6
+Dhaka,2025,83,99.0
+Karachi,2019,223,90.9
+Karachi,2020,362,87.9
+Karachi,2021,350,76.8
+Karachi,2022,256,38.2
+Karachi,2023,329,85.1
+Karachi,2024,362,68.6
+Karachi,2025,63,80.5
+Lahore,2019,223,94.7
+Lahore,2020,363,93.3
+Lahore,2021,350,69.0
+Lahore,2022,256,42.9
+Lahore,2023,325,88.9
+Lahore,2024,355,78.9
+Lahore,2025,63,74.9
+Mumbai,2016,53,74.2
+Mumbai,2017,325,79.9
+Mumbai,2018,363,66.0
+Mumbai,2019,365,90.6
+Mumbai,2020,362,79.9
+Mumbai,2021,348,88.0
+Mumbai,2022,256,91.4
+Mumbai,2023,332,92.8
+Mumbai,2024,365,90.6
+Mumbai,2025,63,92.9
+Mumbai,2026,100,85.0
+New Delhi,2016,53,97.0
+New Delhi,2017,325,83.7
+New Delhi,2018,363,80.0
+New Delhi,2019,365,85.0
+New Delhi,2020,362,93.7
+New Delhi,2021,350,87.9
+New Delhi,2022,256,81.9
+New Delhi,2023,313,88.3
+New Delhi,2024,365,84.1
+New Delhi,2025,363,97.0
+New Delhi,2026,315,96.3
+Rangoon,2019,198,90.1
+Rangoon,2020,360,79.0
+Rangoon,2021,345,58.4
+Rangoon,2022,251,78.5
+Rangoon,2023,314,85.4
+Rangoon,2024,365,89.5
+Rangoon,2025,84,90.9
