@@ -44,8 +44,8 @@ Every number above is produced by a named query in [`sql/queries.sql`](sql/queri
 ## Quickstart
 
 ```bash
-git clone https://github.com/<your-username>/dhaka-air-quality-intelligence.git
-cd dhaka-air-quality-intelligence
+git clone https://github.com/arnob-54/Dhaka-Air-Quality-Intelligence.git
+cd Dhaka-Air-Quality-Intelligence
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
@@ -65,7 +65,7 @@ python3 python/download_data.py
 
 ## The dashboard
 
-The report design lives in [`docs/index.html`](docs/index.html) (also [viewable live](https://arnob-54.github.io/dhaka-air-quality-intelligence/)) — a
+The report design lives in [`docs/index.html`](docs/index.html) (also [viewable live](https://arnob-54.github.io/Dhaka-Air-Quality-Intelligence/)) — a
 self-contained blueprint with the full story: ranking, seasonality heatmap,
 intra-day rhythm, risk trend, and the data-reliability timeline.
 [`powerbi/BUILD_GUIDE.md`](powerbi/BUILD_GUIDE.md) rebuilds it as a native
