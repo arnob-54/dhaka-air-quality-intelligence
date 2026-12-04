@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dhaka Air Intelligence — How bad is Dhaka's air, really?</title>
+<meta name="description" content="Nine years of reference-grade PM2.5 monitoring for Dhaka and six peer cities, answered with Python, SQL, Power BI and Excel. Every number traces back to a named query.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#16324A;
+  --body:#46607A;
+  --muted:#7C93A9;
+  --sky-700:#0A6FB0;
+  --sky-600:#0C87CE;
+  --sky-500:#23A3E0;
+  --sky-100:#DCEDFA;
+  --sky-50:#EFF7FD;
+  --paper:#FDFEFF;
+  --hairline:#E2EDF6;
+  --sand-0:#F4EBDA; --sand-1:#EAD9B4; --sand-2:#DCC086; --sand-3:#C9A15C;
+  --sand-4:#AF8140; --sand-5:#8F6430; --sand-6:#6E4A24;
+  --glass:rgba(255,255,255,.72);
+  --glass-border:rgba(255,255,255,.85);
+  --shadow:0 14px 44px -16px rgba(22,50,74,.16);
+  --radius:22px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--paper);
+  color:var(--body);
+  font:16px/1.62 "Inter",-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+.wrap{max-width:1140px;margin:0 auto;padding:0 26px}
+a{color:var(--sky-600)}
+h1,h2,h3{color:var(--ink);letter-spacing:-.015em}
+strong{color:var(--ink)}
+sup.r{line-height:0}
+sup.r a{
+  font-size:10.5px;font-weight:700;color:var(--sky-600);text-decoration:none;
+  vertical-align:super;margin-left:1px;padding:1px 4px;border-radius:4px;background:var(--sky-50);
+}
+sup.r a:hover{background:var(--sky-100)}
+
+/* ---------- glass & motion primitives ---------- */
+.card{
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(16px) saturate(150%);
+  backdrop-filter:blur(16px) saturate(150%);
+  border:1px solid var(--glass-border);
+  box-shadow:var(--shadow);
+  border-radius:var(--radius);
+  padding:26px 28px;
+}
+.reveal{opacity:0;transform:translateY(22px)}
+.reveal.in{opacity:1;transform:none;
+  transition:opacity .7s cubic-bezier(.2,.7,.25,1),transform .7s cubic-bezier(.2,.7,.25,1)}
+.reveal[data-d="1"].in{transition-delay:.1s}
+.reveal[data-d="2"].in{transition-delay:.2s}
+.reveal[data-d="3"].in{transition-delay:.3s}
+.reveal[data-d="4"].in{transition-delay:.4s}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+  .cloud{animation:none}
+  .grow rect,.draw{transition:none!important}
+}
+
+/* ---------- nav ---------- */
+nav{
+  position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:60;
+  display:flex;align-items:center;gap:2px;padding:6px 8px;border-radius:999px;
+  background:rgba(255,255,255,.78);
+  -webkit-backdrop-filter:blur(18px) saturate(170%);
+  backdrop-filter:blur(18px) saturate(170%);
+  border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 10px 34px -12px rgba(22,50,74,.22);
+  max-width:calc(100vw - 28px);
+}
+nav .brand{
+  display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;margin-right:4px;
+  font-weight:800;font-size:13.5px;color:var(--ink);white-space:nowrap;
+}
+nav .links{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+nav .links::-webkit-scrollbar{display:none}
+@media (max-width:640px){
+  nav{left:12px;right:12px;transform:none;justify-content:center;flex-wrap:wrap}
+  nav .brand{margin-right:0;padding-right:4px}
+  nav .brand .btext{display:none}
+  nav .links{flex-wrap:wrap;justify-content:center;overflow:visible}
+  nav .links a{padding:6px 10px;font-size:12.5px}
+}
+nav .links a{
+  padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;
+  color:var(--body);text-decoration:none;white-space:nowrap;transition:background .25s,color .25s;
+}
+nav .links a:hover{background:var(--sky-50);color:var(--sky-700)}
+nav .links a.active{background:var(--sky-600);color:#fff}
+
+/* ---------- hero ---------- */
+header{
+  position:relative;overflow:hidden;
+  padding:150px 0 84px;
+  background:
+    radial-gradient(900px 420px at 12% -8%, #E4F2FC 0%, rgba(228,242,252,0) 62%),
+    radial-gradient(760px 380px at 88% 4%, #EAF5FD 0%, rgba(234,245,253,0) 58%),
+    linear-gradient(180deg,#F4FAFE 0%,var(--paper) 86%);
+}
+.cloud{
+  position:absolute;border-radius:999px;background:rgba(255,255,255,.6);
+  filter:blur(30px);pointer-events:none;
+}
+.cloud.c1{width:420px;height:120px;top:12%;left:-140px;animation:drift1 96s linear infinite alternate}
+.cloud.c2{width:560px;height:150px;top:36%;right:-200px;animation:drift2 120s linear infinite alternate;opacity:.85}
+.cloud.c3{width:320px;height:96px;top:66%;left:22%;animation:drift1 110s linear infinite alternate-reverse;opacity:.7}
+@keyframes drift1{from{transform:translateX(0)}to{transform:translateX(150px)}}
+@keyframes drift2{from{transform:translateX(0)}to{transform:translateX(-190px)}}
+@keyframes cue{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+@keyframes cue{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+header .inner{position:relative}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:11px;font-weight:700;letter-spacing:.17em;text-transform:uppercase;
+  color:var(--sky-700);background:rgba(255,255,255,.8);
+  border:1px solid var(--sky-100);border-radius:999px;padding:7px 14px;
+}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--sky-500)}
+header h1{
+  font-size:clamp(34px,5vw,54px);line-height:1.08;font-weight:800;
+  margin:22px 0 16px;max-width:820px;
+}
+header h1 .accent{color:var(--sky-600)}
+header .lede{font-size:18.5px;max-width:760px;color:var(--body)}
+.meta{
+  display:flex;flex-wrap:wrap;gap:9px;margin-top:24px;
+  font:12.5px/1 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;color:var(--muted);
+}
+.meta span{
+  background:rgba(255,255,255,.75);border:1px solid var(--hairline);
+  border-radius:999px;padding:7px 13px;color:var(--body);
+}
+.kpis{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:46px;
+}
+.kpi{padding:22px 24px;transition:transform .35s cubic-bezier(.2,.7,.25,1),box-shadow .35s}
+.kpi:hover{transform:translateY(-4px);box-shadow:0 22px 54px -18px rgba(22,50,74,.24)}
+.kpi .label{
+  font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);min-height:30px;display:flex;align-items:flex-end;
+  padding-bottom:2px;
+}
+.kpi .v{
+  font:600 42px/1.05 "IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color:var(--ink);margin:10px 0 10px;letter-spacing:-.02em;
+}
+.kpi .v .unit{font-size:16px;color:var(--muted);font-weight:500;margin-left:5px}
+.kpi .foot{font-size:13px;color:var(--body);min-height:38px}
+.kpi.hero-v{
+  background:linear-gradient(135deg,rgba(244,235,218,.55),rgba(255,255,255,.78));
+  border-color:rgba(234,217,180,.9);
+}
+.scrollcue{
+  margin-top:46px;display:flex;flex-direction:column;align-items:center;gap:5px;
+  color:var(--muted);font-size:12.5px;font-weight:600;letter-spacing:.04em;
+}
+.scrollcue svg{animation:cue 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.scrollcue svg{animation:none}}
+
+/* ---------- sections ---------- */
+section{padding:92px 0;scroll-margin-top:84px}
+section.alt{
+  background:linear-gradient(180deg,#F6FBFE 0%,rgba(246,251,254,0) 100%);
+}
+section h2{
+  font-size:clamp(26px,3.4vw,36px);font-weight:800;margin:14px 0 12px;
+}
+section .eyebrow{background:transparent;border:none;padding:0}
+.answer{font-size:17.5px;max-width:860px;margin-bottom:8px}
+.qhead{display:flex;flex-direction:column;gap:6px;margin-bottom:34px}
+.qhead .qtag{
+  font:600 12px/1 "IBM Plex Mono",ui-monospace,monospace;color:var(--sky-600);
+  letter-spacing:.08em;
+}
+.qchip{
+  font:500 11px/1.4 "IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color:var(--sky-700);background:var(--sky-50);border:1px solid var(--sky-100);
+  border-radius:7px;padding:3px 9px;text-decoration:none;white-space:nowrap;
+}
+.qchip:hover{background:var(--sky-100)}
+.grid2{display:grid;grid-template-columns:1.22fr .92fr;gap:22px;align-items:start}
+.grid2 .stack{display:grid;gap:22px}
+.chart-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px}
+.chart-title h3{font-size:16.5px;font-weight:700}
+.chart-title .sub{font-size:13px;color:var(--muted);margin-top:3px}
+.card .note{font-size:13px;color:var(--muted);margin-top:14px;line-height:1.55}
+.legend{display:flex;flex-wrap:wrap;gap:12px 18px;margin-top:14px;font-size:12.5px;color:var(--body)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* svg helpers */
+.axis{font:11px "Inter",sans-serif;fill:#7C93A9}
+.axis2{font:600 11px "Inter",sans-serif;fill:#46607A}
+.svg-val{font:600 12px "IBM Plex Mono",monospace;fill:#16324A}
+.svg-sub{font:11px "Inter",sans-serif;fill:#7C93A9}
+.citylab{font:600 12.5px "Inter",sans-serif;fill:#16324A}
+.grow rect{transform:scaleX(0);transform-origin:left center;transform-box:fill-box;
+  transition:transform .95s cubic-bezier(.2,.7,.25,1)}
+.in .grow rect,.grow.in rect{transform:scaleX(1)}
+.draw{stroke-dasharray:1000;stroke-dashoffset:1000}
+.in .draw,.draw.in{transition:stroke-dashoffset 1.7s cubic-bezier(.3,.6,.3,1);stroke-dashoffset:0}
+.fade-dots circle{opacity:0;transition:opacity .5s ease}
+.in .fade-dots circle{opacity:1}
+.fade-dots.in circle{opacity:1;transition:opacity .5s ease}
+
+/* pipeline */
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;counter-reset:step}
+.step{padding:22px 20px;position:relative}
+.step .n{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:30px;height:30px;border-radius:10px;margin-bottom:12px;
+  background:var(--sky-600);color:#fff;
+  font:600 13px "IBM Plex Mono",monospace;
+}
+.step.alt-n .n{background:var(--sand-4)}
+.step h3{font-size:14.5px;margin-bottom:6px}
+.step p{font-size:13px;color:var(--body);line-height:1.55}
+.step::after{
+  content:"";position:absolute;top:50%;right:-15px;width:14px;height:14px;
+  border-top:2.5px solid var(--sky-500);border-right:2.5px solid var(--sky-500);
+  transform:translateY(-50%) rotate(45deg);opacity:.55;
+}
+.step:last-child::after{display:none}
+
+/* tables */
+table.mini{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:4px}
+table.mini th{
+  text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--hairline);
+}
+table.mini td{padding:9px 10px;border-bottom:1px solid var(--hairline)}
+table.mini tr:last-child td{border-bottom:none}
+table.mini td.num,table.mini th.num{text-align:right;font-variant-numeric:tabular-nums}
+table.mini td.num{font-family:"IBM Plex Mono",monospace;font-weight:600;color:var(--ink)}
+.pill{
+  display:inline-block;border-radius:6px;padding:2px 8px;font-size:11.5px;font-weight:700;
+}
+table.repo td:first-child{font:500 12.5px "IBM Plex Mono",monospace;color:var(--sky-700);white-space:nowrap}
+
+/* references */
+ol.refs{list-style:none;counter-reset:ref;margin-top:26px;display:grid;gap:14px;max-width:860px}
+ol.refs li{
+  counter-increment:ref;display:grid;grid-template-columns:38px 1fr;gap:14px;
+  padding:16px 18px;align-items:start;
+}
+ol.refs li::before{
+  content:"[" counter(ref) "]";
+  font:600 13px "IBM Plex Mono",monospace;color:var(--sky-600);padding-top:2px;
+}
+ol.refs .t{font-weight:600;color:var(--ink)}
+ol.refs .d{font-size:13.5px;margin-top:2px}
+ol.refs a{font-size:12.5px;text-decoration:none;word-break:break-all}
+ol.refs a:hover{text-decoration:underline}
+
+/* footer */
+footer{border-top:1px solid var(--hairline);padding:44px 0 60px;margin-top:30px}
+footer .row{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between;align-items:flex-start}
+footer .brandline{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--ink);font-size:15px}
+footer p{font-size:13px;color:var(--muted);max-width:560px;margin-top:10px;line-height:1.6}
+footer .built{font-size:13px;color:var(--body);text-align:right}
+footer .built b{color:var(--ink)}
+
+/* responsive */
+@media (max-width:1000px){
+  .grid2{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .steps{grid-template-columns:repeat(2,1fr)}
+  .step::after{display:none}
+}
+@media (max-width:600px){
+  .kpis{grid-template-columns:1fr}
+  section{padding:64px 0}
+  header{padding:130px 0 64px}
+  .card{padding:20px}
+}
+@media print{
+  nav,.cloud{display:none!important}
+  header{padding:40px 0}
+  section{padding:26px 0}
+  body{background:#fff}
+  .card{box-shadow:none;border:1px solid var(--hairline);backdrop-filter:none;-webkit-backdrop-filter:none;background:#fff}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body id="top">
+
+<nav aria-label="Section navigation">
+  <div class="brand">
+    <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+      <path d="M20.5 17.5H7a4.5 4.5 0 1 1 .9-8.9A5.5 5.5 0 0 1 18.4 7a4.75 4.75 0 0 1 2.1 10.5Z" fill="#CFE7FA"/>
+      <path d="M6 20.5h14" stroke="#0C87CE" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M9 23h8" stroke="#C9A15C" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>
+    <span class="btext">Dhaka Air Intelligence</span>
+  </div>
+  <div class="links">
+    <a href="#top" class="active">Overview</a>
+    <a href="#ranking">Ranking</a>
+    <a href="#seasons">Seasons</a>
+    <a href="#risk">Risk</a>
+    <a href="#data">Data</a>
+    <a href="#build">Build</a>
+    <a href="#sources">Sources</a>
+  </div>
+</nav>
+
+<header>
+  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+  <div class="wrap inner">
+    <span class="eyebrow reveal"><span class="dot"></span>Portfolio data project · Python · SQL · Power BI · Excel</span>
+    <h1 class="reveal" data-d="1">How bad is Dhaka's air, <span class="accent">really?</span></h1>
+    <p class="lede reveal" data-d="2">
+      Nine years of reference-grade monitoring, cleaned in Python, modelled in SQL, and answered
+      with three findings you can check line by line — <strong>every number on this page traces
+      back to a named query</strong> in the repository.
+    </p>
+    <div class="meta reveal" data-d="3">
+      <span>390,733 monitor-hours</span>
+      <span>7 South Asian cities</span>
+      <span>archive pulled 1 Dec 2026</span>
+      <span>OpenAQ public archive</span>
+    </div>
+    <div class="kpis">
+      <div class="card kpi hero-v reveal" data-d="1">
+        <div class="label">Dhaka 2024 average</div>
+        <div class="v"><span data-n="98.7" data-dec="1">0</span><span class="unit">µg/m³</span></div>
+        <div class="foot">PM2.5 · <span style="white-space:nowrap"><strong>19.7× the WHO guideline</strong><sup class="r"><a href="#sources">1</a></sup></span></div>
+      </div>
+      <div class="card kpi reveal" data-d="2">
+        <div class="label">Days over the WHO 24-hour limit</div>
+        <div class="v"><span data-n="99.4" data-dec="1">0</span><span class="unit">%</span></div>
+        <div class="foot">349 of 351 valid days measured<sup class="r"><a href="#sources">1</a></sup></div>
+      </div>
+      <div class="card kpi reveal" data-d="3">
+        <div class="label">Longest Unhealthy streak</div>
+        <div class="v"><span data-n="135">0</span><span class="unit">days</span></div>
+        <div class="foot">10 Nov 2024 → 24 Mar 2025, unbroken</div>
+      </div>
+      <div class="card kpi reveal" data-d="4">
+        <div class="label">Dry season vs monsoon</div>
+        <div class="v"><span data-n="4.0" data-dec="1">0</span><span class="unit">×</span></div>
+        <div class="foot">158.5 vs 39.8 µg/m³ in 2024</div>
+      </div>
+    </div>
+    <div class="scrollcue reveal" data-d="4">
+      <span>Three questions, answered below</span>
+      <svg width="18" height="12" viewBox="0 0 18 12" fill="none" aria-hidden="true"><path d="M2 2l7 7 7-7" stroke="#7C93A9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- ============================ Q1 ============================ -->
+<section id="ranking">
+  <div class="wrap">
+    <div class="qhead">
+      <span class="qtag">QUESTION 01</span>
+      <h2 class="reveal">Where does Dhaka stand?</h2>
+      <p class="answer reveal" data-d="1">
+        In the latest complete year (2024) Dhaka averaged <strong>98.7 µg/m³</strong> of PM2.5 —
+        <strong>19.7 times the WHO annual guideline</strong> — and
+        <strong>349 of 351 days</strong> breached the 24-hour
+        limit.<sup class="r"><a href="#sources">1</a></sup> The ranking carries an honest twist: on annual
+        averages, Lahore (154.1) and New Delhi (109.4) were worse. Dhaka's signature is not
+        the peak — it is <strong>the consistency</strong>: 65.2% of 2024 was rated
+        Unhealthy or worse, second only to Lahore.
+      </p>
+    </div>
+    <div class="grid2">
+      <div class="card reveal" data-d="1">
+        <div class="chart-title">
+          <div>
+            <h3>2024 city ranking — annual mean PM2.5</h3>
+            <div class="sub">Reference-grade monitors · valid days only (≥18 reported hours) · µg/m³</div>
+          </div>
+          <a class="qchip" href="#build">q03_peer_ranking_2024</a>
+        </div>
+        <svg viewBox="0 0 600 384" role="img" aria-label="2024 annual mean PM2.5 by city, Dhaka third behind Lahore and New Delhi" style="width:100%;height:auto;display:block;margin-top:8px">
+  <title>2024 annual mean PM2.5 by city (µg/m³)</title>
+  <line x1="100" y1="32" x2="100" y2="356" stroke="#E2EDF6"/>
+  <line x1="114.5" y1="26" x2="114.5" y2="356" stroke="#0C87CE" stroke-dasharray="5 4" stroke-width="1.6"/>
+  <text x="120.5" y="38" class="axis" fill="#0C87CE">WHO annual guideline: 5</text>
+
+  <g class="grow">
+    <text x="88" y="67.0" text-anchor="end" class="citylab">Lahore</text>
+    <rect x="100" y="46" width="446.4" height="34" rx="9" fill="#DCC086"/>
+    <text x="556.4" y="61.0" class="svg-val">154.1</text>
+    <text x="556.4" y="77.0" class="svg-sub">×30.8 WHO</text>
+  </g>
+  <g class="grow">
+    <text x="88" y="121.0" text-anchor="end" class="citylab">New Delhi</text>
+    <rect x="100" y="100" width="316.9" height="34" rx="9" fill="#DCC086"/>
+    <text x="426.9" y="115.0" class="svg-val">109.4</text>
+    <text x="426.9" y="131.0" class="svg-sub">×21.9 WHO</text>
+  </g>
+  <g class="grow">
+    <text x="88" y="175.0" text-anchor="end" class="citylab" font-weight="700">Dhaka</text>
+    <rect x="100" y="154" width="285.9" height="34" rx="9" fill="#8F6430"/>
+    <text x="395.9" y="169.0" class="svg-val">98.7</text>
+    <text x="395.9" y="185.0" class="svg-sub">×19.7 WHO</text>
+  </g><text x="112" y="176.0" font-size="12" font-weight="700" fill="#FDFEFF">SUBJECT</text>
+  <g class="grow">
+    <text x="88" y="229.0" text-anchor="end" class="citylab">Karachi</text>
+    <rect x="100" y="208" width="129.2" height="34" rx="9" fill="#DCC086"/>
+    <text x="239.2" y="223.0" class="svg-val">44.6</text>
+    <text x="239.2" y="239.0" class="svg-sub">×8.9 WHO</text>
+  </g>
+  <g class="grow">
+    <text x="88" y="283.0" text-anchor="end" class="citylab">Mumbai</text>
+    <rect x="100" y="262" width="127.8" height="34" rx="9" fill="#DCC086"/>
+    <text x="237.8" y="277.0" class="svg-val">44.1</text>
+    <text x="237.8" y="293.0" class="svg-sub">×8.8 WHO</text>
+  </g>
+  <g class="grow">
+    <text x="88" y="337.0" text-anchor="end" class="citylab">Rangoon</text>
+    <rect x="100" y="316" width="72.7" height="34" rx="9" fill="#DCC086"/>
+    <text x="182.7" y="331.0" class="svg-val">25.1</text>
+    <text x="182.7" y="347.0" class="svg-sub">×5.0 WHO</text>
+  </g>
+  <text x="100" y="376" class="axis">µg/m³, annual mean of valid days (≥18 reported hours) · ≥200 valid days to rank</text>
+</svg>
+        <p class="note">Every city clears the WHO annual guideline (5 µg/m³) many times over — the dashed
+        line sits at 5, the bars start near 25. Colombo is excluded from the ranking: only 11 valid days in 2024.
+        The filter rule (≥200 valid days) is printed here on purpose.</p>
+      </div>
+      <div class="stack">
+        <div class="card reveal" data-d="2">
+          <div class="chart-title">
+            <div>
+              <h3>The honest twist</h3>
+              <div class="sub">Worse on average — but who lives in bad air all year?</div>
+            </div>
+            <a class="qchip" href="#build">q13_consistency_ranking</a>
+          </div>
+          <svg viewBox="0 0 400 300" role="img" aria-label="Share of 2024 rated Unhealthy or worse, Lahore first, Dhaka second" style="width:100%;height:auto;display:block;margin-top:8px">
+  <title>Share of 2024 in Unhealthy-or-worse air</title>
+  <line x1="96" y1="22" x2="96" y2="265" stroke="#E2EDF6"/>
+
+  <g class="grow">
+    <text x="86" y="51.0" text-anchor="end" class="citylab" font-size="12">Lahore</text>
+    <rect x="96" y="34" width="235.7" height="26" rx="8" fill="#DCC086"/>
+    <text x="339.7" y="51.0" class="svg-val" font-size="12">80.6%</text>
+  </g>
+  <g class="grow">
+    <text x="86" y="92.0" text-anchor="end" class="citylab" font-size="12" font-weight="700">Dhaka</text>
+    <rect x="96" y="75" width="190.7" height="26" rx="8" fill="#8F6430"/>
+    <text x="294.7" y="92.0" class="svg-val" font-size="12">65.2%</text>
+  </g>
+  <g class="grow">
+    <text x="86" y="133.0" text-anchor="end" class="citylab" font-size="12">New Delhi</text>
+    <rect x="96" y="116" width="181.0" height="26" rx="8" fill="#DCC086"/>
+    <text x="285.0" y="133.0" class="svg-val" font-size="12">61.9%</text>
+  </g>
+  <g class="grow">
+    <text x="86" y="174.0" text-anchor="end" class="citylab" font-size="12">Mumbai</text>
+    <rect x="96" y="157" width="100.9" height="26" rx="8" fill="#DCC086"/>
+    <text x="204.9" y="174.0" class="svg-val" font-size="12">34.5%</text>
+  </g>
+  <g class="grow">
+    <text x="86" y="215.0" text-anchor="end" class="citylab" font-size="12">Karachi</text>
+    <rect x="96" y="198" width="77.8" height="26" rx="8" fill="#DCC086"/>
+    <text x="181.8" y="215.0" class="svg-val" font-size="12">26.6%</text>
+  </g>
+  <g class="grow">
+    <text x="86" y="256.0" text-anchor="end" class="citylab" font-size="12">Rangoon</text>
+    <rect x="96" y="239" width="21.6" height="26" rx="8" fill="#DCC086"/>
+    <text x="125.6" y="256.0" class="svg-val" font-size="12">7.4%</text>
+  </g>
+  <text x="96" y="292" class="axis">% of days Unhealthy or worse (US EPA)</text>
+</svg>
+          <p class="note">Annual means reward cities with clean seasons. The share of the year spent in
+          Unhealthy-or-worse air is the harsher lens — and Dhaka spends two-thirds of it there.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ Q2 ============================ -->
+<section id="seasons" class="alt">
+  <div class="wrap">
+    <div class="qhead">
+      <span class="qtag">QUESTION 02</span>
+      <h2 class="reveal">When is the air at its worst?</h2>
+      <p class="answer reveal" data-d="1">
+        <strong>Winter is the enemy; the monsoon is the relief.</strong> The dry season (Nov–Mar) averaged
+        <strong>158.5 µg/m³</strong> in 2024 against <strong>39.8</strong> in the monsoon —
+        a <strong>4.0× seasonal swing</strong> that repeats every single year. Inside any given day,
+        the worst air lands around midnight and the cleanest window is mid-afternoon.
+      </p>
+    </div>
+    <div class="grid2">
+      <div class="card reveal" data-d="1">
+        <div class="chart-title">
+          <div>
+            <h3>Dhaka month-by-month, nine years running</h3>
+            <div class="sub">Mean PM2.5 (µg/m³) by calendar month · darker sand = worse</div>
+          </div>
+          <a class="qchip" href="#build">q04_dhaka_monthly_climatology</a>
+        </div>
+        <svg viewBox="0 0 600 380" role="img" aria-label="Dhaka monthly mean PM2.5 heatmap: dark sand every dry season, pale every monsoon" style="width:100%;height:auto;display:block;margin-top:10px">
+  <title>Dhaka mean PM2.5 by month and year (µg/m³)</title>
+  <defs>
+    <pattern id="nodata" width="7" height="7" patternUnits="userSpaceOnUse">
+      <rect width="7" height="7" fill="#EFF4F9"/>
+      <path d="M0 7 L7 0" stroke="#DCE6EF" stroke-width="1.6"/>
+    </pattern>
+  </defs>
+<text x="44" y="42.5" text-anchor="end" class="axis2" font-size="11">2016*</text><rect x="52" y="26" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="98" y="26" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="144" y="26" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="190" y="26" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="236" y="26" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="282" y="26" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="328" y="26" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="374" y="26" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="420" y="26" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="466" y="26" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="512" y="26" width="43" height="25" rx="5" fill="#8F6430"><title>Nov 2016: 125 µg/m³</title></rect><rect x="558" y="26" width="43" height="25" rx="5" fill="#6E4A24"><title>Dec 2016: 165 µg/m³</title></rect><text x="44" y="70.5" text-anchor="end" class="axis2" font-size="11">2017</text><rect x="52" y="54" width="43" height="25" rx="5" fill="#6E4A24"><title>Jan 2017: 192 µg/m³</title></rect><rect x="98" y="54" width="43" height="25" rx="5" fill="#6E4A24"><title>Feb 2017: 159 µg/m³</title></rect><rect x="144" y="54" width="43" height="25" rx="5" fill="#AF8140"><title>Mar 2017: 91 µg/m³</title></rect><rect x="190" y="54" width="43" height="25" rx="5" fill="#C29751"><title>Apr 2017: 60 µg/m³</title></rect><rect x="236" y="54" width="43" height="25" rx="5" fill="#DCC086"><title>May 2017: 51 µg/m³</title></rect><rect x="282" y="54" width="43" height="25" rx="5" fill="#EAD9B4"><title>Jun 2017: 33 µg/m³</title></rect><rect x="328" y="54" width="43" height="25" rx="5" fill="#EAD9B4"><title>Jul 2017: 28 µg/m³</title></rect><rect x="374" y="54" width="43" height="25" rx="5" fill="#EAD9B4"><title>Aug 2017: 34 µg/m³</title></rect><rect x="420" y="54" width="43" height="25" rx="5" fill="#DCC086"><title>Sep 2017: 39 µg/m³</title></rect><rect x="466" y="54" width="43" height="25" rx="5" fill="#DCC086"><title>Oct 2017: 50 µg/m³</title></rect><rect x="512" y="54" width="43" height="25" rx="5" fill="#C29751"><title>Nov 2017: 64 µg/m³</title></rect><rect x="558" y="54" width="43" height="25" rx="5" fill="#6E4A24"><title>Dec 2017: 158 µg/m³</title></rect><text x="44" y="98.5" text-anchor="end" class="axis2" font-size="11">2018</text><rect x="52" y="82" width="43" height="25" rx="5" fill="#6E4A24"><title>Jan 2018: 216 µg/m³</title></rect><rect x="98" y="82" width="43" height="25" rx="5" fill="#6E4A24"><title>Feb 2018: 165 µg/m³</title></rect><rect x="144" y="82" width="43" height="25" rx="5" fill="#AF8140"><title>Mar 2018: 99 µg/m³</title></rect><rect x="190" y="82" width="43" height="25" rx="5" fill="#C29751"><title>Apr 2018: 57 µg/m³</title></rect><rect x="236" y="82" width="43" height="25" rx="5" fill="#DCC086"><title>May 2018: 42 µg/m³</title></rect><rect x="282" y="82" width="43" height="25" rx="5" fill="#DCC086"><title>Jun 2018: 36 µg/m³</title></rect><rect x="328" y="82" width="43" height="25" rx="5" fill="#EAD9B4"><title>Jul 2018: 32 µg/m³</title></rect><rect x="374" y="82" width="43" height="25" rx="5" fill="#DCC086"><title>Aug 2018: 38 µg/m³</title></rect><rect x="420" y="82" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="466" y="82" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="512" y="82" width="43" height="25" rx="5" fill="#8F6430"><title>Nov 2018: 133 µg/m³</title></rect><rect x="558" y="82" width="43" height="25" rx="5" fill="#6E4A24"><title>Dec 2018: 155 µg/m³</title></rect><text x="44" y="126.5" text-anchor="end" class="axis2" font-size="11">2019</text><rect x="52" y="110" width="43" height="25" rx="5" fill="#6E4A24"><title>Jan 2019: 182 µg/m³</title></rect><rect x="98" y="110" width="43" height="25" rx="5" fill="#6E4A24"><title>Feb 2019: 178 µg/m³</title></rect><rect x="144" y="110" width="43" height="25" rx="5" fill="#8F6430"><title>Mar 2019: 122 µg/m³</title></rect><rect x="190" y="110" width="43" height="25" rx="5" fill="#C29751"><title>Apr 2019: 72 µg/m³</title></rect><rect x="236" y="110" width="43" height="25" rx="5" fill="#C29751"><title>May 2019: 58 µg/m³</title></rect><rect x="282" y="110" width="43" height="25" rx="5" fill="#EAD9B4"><title>Jun 2019: 31 µg/m³</title></rect><rect x="328" y="110" width="43" height="25" rx="5" fill="#EAD9B4"><title>Jul 2019: 33 µg/m³</title></rect><rect x="374" y="110" width="43" height="25" rx="5" fill="#EAD9B4"><title>Aug 2019: 26 µg/m³</title></rect><rect x="420" y="110" width="43" height="25" rx="5" fill="#DCC086"><title>Sep 2019: 36 µg/m³</title></rect><rect x="466" y="110" width="43" height="25" rx="5" fill="#C29751"><title>Oct 2019: 64 µg/m³</title></rect><rect x="512" y="110" width="43" height="25" rx="5" fill="#AF8140"><title>Nov 2019: 92 µg/m³</title></rect><rect x="558" y="110" width="43" height="25" rx="5" fill="#8F6430"><title>Dec 2019: 145 µg/m³</title></rect><text x="44" y="154.5" text-anchor="end" class="axis2" font-size="11">2020</text><rect x="52" y="138" width="43" height="25" rx="5" fill="#6E4A24"><title>Jan 2020: 179 µg/m³</title></rect><rect x="98" y="138" width="43" height="25" rx="5" fill="#6E4A24"><title>Feb 2020: 160 µg/m³</title></rect><rect x="144" y="138" width="43" height="25" rx="5" fill="#AF8140"><title>Mar 2020: 101 µg/m³</title></rect><rect x="190" y="138" width="43" height="25" rx="5" fill="#DCC086"><title>Apr 2020: 54 µg/m³</title></rect><rect x="236" y="138" width="43" height="25" rx="5" fill="#DCC086"><title>May 2020: 46 µg/m³</title></rect><rect x="282" y="138" width="43" height="25" rx="5" fill="#EAD9B4"><title>Jun 2020: 33 µg/m³</title></rect><rect x="328" y="138" width="43" height="25" rx="5" fill="#EAD9B4"><title>Jul 2020: 33 µg/m³</title></rect><rect x="374" y="138" width="43" height="25" rx="5" fill="#EAD9B4"><title>Aug 2020: 27 µg/m³</title></rect><rect x="420" y="138" width="43" height="25" rx="5" fill="#EAD9B4"><title>Sep 2020: 34 µg/m³</title></rect><rect x="466" y="138" width="43" height="25" rx="5" fill="#C29751"><title>Oct 2020: 58 µg/m³</title></rect><rect x="512" y="138" width="43" height="25" rx="5" fill="#AF8140"><title>Nov 2020: 97 µg/m³</title></rect><rect x="558" y="138" width="43" height="25" rx="5" fill="#6E4A24"><title>Dec 2020: 179 µg/m³</title></rect><text x="44" y="182.5" text-anchor="end" class="axis2" font-size="11">2021</text><rect x="52" y="166" width="43" height="25" rx="5" fill="#6E4A24"><title>Jan 2021: 211 µg/m³</title></rect><rect x="98" y="166" width="43" height="25" rx="5" fill="#6E4A24"><title>Feb 2021: 183 µg/m³</title></rect><rect x="144" y="166" width="43" height="25" rx="5" fill="#8F6430"><title>Mar 2021: 142 µg/m³</title></rect><rect x="190" y="166" width="43" height="25" rx="5" fill="#C29751"><title>Apr 2021: 76 µg/m³</title></rect><rect x="236" y="166" width="43" height="25" rx="5" fill="#DCC086"><title>May 2021: 50 µg/m³</title></rect><rect x="282" y="166" width="43" height="25" rx="5" fill="#DCC086"><title>Jun 2021: 42 µg/m³</title></rect><rect x="328" y="166" width="43" height="25" rx="5" fill="#EAD9B4"><title>Jul 2021: 31 µg/m³</title></rect><rect x="374" y="166" width="43" height="25" rx="5" fill="#DCC086"><title>Aug 2021: 38 µg/m³</title></rect><rect x="420" y="166" width="43" height="25" rx="5" fill="#DCC086"><title>Sep 2021: 36 µg/m³</title></rect><rect x="466" y="166" width="43" height="25" rx="5" fill="#C29751"><title>Oct 2021: 77 µg/m³</title></rect><rect x="512" y="166" width="43" height="25" rx="5" fill="#8F6430"><title>Nov 2021: 130 µg/m³</title></rect><rect x="558" y="166" width="43" height="25" rx="5" fill="#8F6430"><title>Dec 2021: 145 µg/m³</title></rect><text x="44" y="210.5" text-anchor="end" class="axis2" font-size="11">2022</text><rect x="52" y="194" width="43" height="25" rx="5" fill="#6E4A24"><title>Jan 2022: 175 µg/m³</title></rect><rect x="98" y="194" width="43" height="25" rx="5" fill="#8F6430"><title>Feb 2022: 146 µg/m³</title></rect><rect x="144" y="194" width="43" height="25" rx="5" fill="#8F6430"><title>Mar 2022: 131 µg/m³</title></rect><rect x="190" y="194" width="43" height="25" rx="5" fill="#C29751"><title>Apr 2022: 62 µg/m³</title></rect><rect x="236" y="194" width="43" height="25" rx="5" fill="#C29751"><title>May 2022: 67 µg/m³</title></rect><rect x="282" y="194" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="328" y="194" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="374" y="194" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="420" y="194" width="43" height="25" rx="5" fill="#C29751"><title>Sep 2022: 67 µg/m³</title></rect><rect x="466" y="194" width="43" height="25" rx="5" fill="#DCC086"><title>Oct 2022: 55 µg/m³</title></rect><rect x="512" y="194" width="43" height="25" rx="5" fill="#8F6430"><title>Nov 2022: 113 µg/m³</title></rect><rect x="558" y="194" width="43" height="25" rx="5" fill="#6E4A24"><title>Dec 2022: 196 µg/m³</title></rect><text x="44" y="238.5" text-anchor="end" class="axis2" font-size="11">2023</text><rect x="52" y="222" width="43" height="25" rx="5" fill="#6E4A24"><title>Jan 2023: 231 µg/m³</title></rect><rect x="98" y="222" width="43" height="25" rx="5" fill="#8F6430"><title>Feb 2023: 147 µg/m³</title></rect><rect x="144" y="222" width="43" height="25" rx="5" fill="#AF8140"><title>Mar 2023: 102 µg/m³</title></rect><rect x="190" y="222" width="43" height="25" rx="5" fill="#8F6430"><title>Apr 2023: 115 µg/m³</title></rect><rect x="236" y="222" width="43" height="25" rx="5" fill="#C29751"><title>May 2023: 72 µg/m³</title></rect><rect x="282" y="222" width="43" height="25" rx="5" fill="#DCC086"><title>Jun 2023: 55 µg/m³</title></rect><rect x="328" y="222" width="43" height="25" rx="5" fill="#EAD9B4"><title>Jul 2023: 32 µg/m³</title></rect><rect x="374" y="222" width="43" height="25" rx="5" fill="#C29751"><title>Aug 2023: 57 µg/m³</title></rect><rect x="420" y="222" width="43" height="25" rx="5" fill="#DCC086"><title>Sep 2023: 47 µg/m³</title></rect><rect x="466" y="222" width="43" height="25" rx="5" fill="#C29751"><title>Oct 2023: 77 µg/m³</title></rect><rect x="512" y="222" width="43" height="25" rx="5" fill="#AF8140"><title>Nov 2023: 109 µg/m³</title></rect><rect x="558" y="222" width="43" height="25" rx="5" fill="#6E4A24"><title>Dec 2023: 166 µg/m³</title></rect><text x="44" y="266.5" text-anchor="end" class="axis2" font-size="11">2024</text><rect x="52" y="250" width="43" height="25" rx="5" fill="#6E4A24"><title>Jan 2024: 208 µg/m³</title></rect><rect x="98" y="250" width="43" height="25" rx="5" fill="#6E4A24"><title>Feb 2024: 158 µg/m³</title></rect><rect x="144" y="250" width="43" height="25" rx="5" fill="#8F6430"><title>Mar 2024: 118 µg/m³</title></rect><rect x="190" y="250" width="43" height="25" rx="5" fill="#AF8140"><title>Apr 2024: 80 µg/m³</title></rect><rect x="236" y="250" width="43" height="25" rx="5" fill="#C29751"><title>May 2024: 70 µg/m³</title></rect><rect x="282" y="250" width="43" height="25" rx="5" fill="#DCC086"><title>Jun 2024: 44 µg/m³</title></rect><rect x="328" y="250" width="43" height="25" rx="5" fill="#DCC086"><title>Jul 2024: 35 µg/m³</title></rect><rect x="374" y="250" width="43" height="25" rx="5" fill="#EAD9B4"><title>Aug 2024: 34 µg/m³</title></rect><rect x="420" y="250" width="43" height="25" rx="5" fill="#DCC086"><title>Sep 2024: 45 µg/m³</title></rect><rect x="466" y="250" width="43" height="25" rx="5" fill="#C29751"><title>Oct 2024: 76 µg/m³</title></rect><rect x="512" y="250" width="43" height="25" rx="5" fill="#8F6430"><title>Nov 2024: 114 µg/m³</title></rect><rect x="558" y="250" width="43" height="25" rx="5" fill="#6E4A24"><title>Dec 2024: 190 µg/m³</title></rect><text x="44" y="294.5" text-anchor="end" class="axis2" font-size="11">2025*</text><rect x="52" y="278" width="43" height="25" rx="5" fill="#6E4A24"><title>Jan 2025: 213 µg/m³</title></rect><rect x="98" y="278" width="43" height="25" rx="5" fill="#6E4A24"><title>Feb 2025: 169 µg/m³</title></rect><rect x="144" y="278" width="43" height="25" rx="5" fill="#8F6430"><title>Mar 2025: 119 µg/m³</title></rect><rect x="190" y="278" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="236" y="278" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="282" y="278" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="328" y="278" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="374" y="278" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="420" y="278" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="466" y="278" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="512" y="278" width="43" height="25" rx="5" fill="url(#nodata)"/><rect x="558" y="278" width="43" height="25" rx="5" fill="url(#nodata)"/><text x="74" y="18" text-anchor="middle" class="axis">Jan</text><text x="120" y="18" text-anchor="middle" class="axis">Feb</text><text x="166" y="18" text-anchor="middle" class="axis">Mar</text><text x="212" y="18" text-anchor="middle" class="axis">Apr</text><text x="258" y="18" text-anchor="middle" class="axis">May</text><text x="304" y="18" text-anchor="middle" class="axis">Jun</text><text x="350" y="18" text-anchor="middle" class="axis">Jul</text><text x="396" y="18" text-anchor="middle" class="axis">Aug</text><text x="442" y="18" text-anchor="middle" class="axis">Sep</text><text x="488" y="18" text-anchor="middle" class="axis">Oct</text><text x="534" y="18" text-anchor="middle" class="axis">Nov</text><text x="580" y="18" text-anchor="middle" class="axis">Dec</text>
+  <text x="52" y="372" class="axis">* partial year (monitor started Nov 2016, stopped Mar 2025)</text>
+</svg>
+        <div class="legend"><span><i style="background:#F4EBDA"></i>&lt;15</span><span><i style="background:#EAD9B4"></i>15–35</span><span><i style="background:#DCC086"></i>35–55</span><span><i style="background:#C29751"></i>55–80</span><span><i style="background:#AF8140"></i>80–110</span><span><i style="background:#8F6430"></i>110–150</span><span><i style="background:#6E4A24"></i>150+</span><span><i style="background:#EFF4F9"></i>no data</span></div>
+        <p class="note">The dry-season block (Nov–Mar) is dark every year; the monsoon washes it pale every
+        year. 2016 and 2025 are partial years — the monitor started in Nov 2016 and stopped in Mar 2025.</p>
+      </div>
+      <div class="stack">
+        <div class="card reveal" data-d="2">
+          <div class="chart-title">
+            <div>
+              <h3>The rhythm inside a day</h3>
+              <div class="sub">Average PM2.5 by local hour, all Dhaka years</div>
+            </div>
+            <a class="qchip" href="#build">q10_dhaka_hour_profile</a>
+          </div>
+          <svg viewBox="0 0 400 300" role="img" aria-label="Average PM2.5 by hour of day in Dhaka: peaks near midnight, lowest mid-afternoon" style="width:100%;height:auto;display:block;margin-top:8px">
+  <title>Mean PM2.5 by local hour, Dhaka</title>
+  <defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#DCC086" stop-opacity=".55"/>
+    <stop offset="1" stop-color="#DCC086" stop-opacity="0"/>
+  </linearGradient></defs>
+<line x1="38" y1="243.6" x2="386" y2="243.6" stroke="#E9F1F8"/><text x="32" y="247.6" text-anchor="end" class="axis">60</text><line x1="38" y1="177.9" x2="386" y2="177.9" stroke="#E9F1F8"/><text x="32" y="181.9" text-anchor="end" class="axis">80</text><line x1="38" y1="112.1" x2="386" y2="112.1" stroke="#E9F1F8"/><text x="32" y="116.1" text-anchor="end" class="axis">100</text><line x1="38" y1="46.4" x2="386" y2="46.4" stroke="#E9F1F8"/><text x="32" y="50.4" text-anchor="end" class="axis">120</text>
+  <polygon points="38,260 38.0,58.3 53.1,60.6 68.3,66.1 83.4,64.2 98.5,76.0 113.7,79.3 128.8,76.7 143.9,71.1 159.0,79.3 174.2,102.6 189.3,131.5 204.4,162.7 219.6,191.0 234.7,207.4 249.8,214.7 265.0,218.3 280.1,220.2 295.2,204.8 310.3,169.0 325.5,125.3 340.6,95.7 355.7,78.6 370.9,68.8 386.0,62.5 386,260" fill="url(#hg)"/>
+  <polyline class="draw" points="38.0,58.3 53.1,60.6 68.3,66.1 83.4,64.2 98.5,76.0 113.7,79.3 128.8,76.7 143.9,71.1 159.0,79.3 174.2,102.6 189.3,131.5 204.4,162.7 219.6,191.0 234.7,207.4 249.8,214.7 265.0,218.3 280.1,220.2 295.2,204.8 310.3,169.0 325.5,125.3 340.6,95.7 355.7,78.6 370.9,68.8 386.0,62.5" fill="none" stroke="#8F6430" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1000"/>
+  <circle cx="38.0" cy="58.3" r="4.5" fill="#6E4A24"/>
+  <text x="380" y="36" text-anchor="end" class="svg-val" font-size="12">peak 00:00 — 116 µg/m³</text>
+  <circle cx="280.1" cy="220.2" r="4.5" fill="#0C87CE"/>
+  <text x="380" y="252.0" text-anchor="end" class="svg-val" font-size="12" fill="#0C87CE">floor 16:00 — 67 µg/m³</text>
+  <text x="38.0" y="280" text-anchor="middle" class="axis">00</text><text x="128.8" y="280" text-anchor="middle" class="axis">06</text><text x="219.6" y="280" text-anchor="middle" class="axis">12</text><text x="310.3" y="280" text-anchor="middle" class="axis">18</text><text x="386.0" y="280" text-anchor="middle" class="axis">23</text>
+  <text x="38" y="296" class="axis">local hour · µg/m³</text>
+</svg>
+          <p class="note">Peak around midnight (116 µg/m³), floor in mid-afternoon
+          (67). The overnight peak is when brick kilns and heavy traffic emissions sit under
+          a cool, stable boundary layer.</p>
+        </div>
+        <div class="card reveal" data-d="3">
+          <div class="chart-title">
+            <div>
+              <h3>Same monsoon, every city</h3>
+              <div class="sub">Monthly rhythm over the common 2021–2024 window</div>
+            </div>
+            <a class="qchip" href="#build">q11_monthly_rhythm</a>
+          </div>
+          <svg viewBox="0 0 400 326" role="img" aria-label="Monthly rhythm of all seven cities, shared monsoon dip" style="width:100%;height:auto;display:block;margin-top:8px">
+  <title>Monthly rhythm by city, 2021-2024 mean</title>
+<g class="fade-dots">
+  <text x="10" y="24" class="citylab" font-size="11.5">Colombo</text>
+  <text x="10" y="37" class="axis" font-size="9">max 33</text>
+  
+  <polyline points="74.0,35.5 102.7,35.3 131.5,35.1 160.2,36.7 188.9,36.8 217.6,37.1 246.4,36.9 275.1,37.0 303.8,37.1 332.5,36.8 361.3,36.3" fill="none" stroke="#B9CFE0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" pathLength="1000"/>
+</g><g class="fade-dots">
+  <text x="10" y="68" class="citylab" font-size="11.5" font-weight="700">Dhaka</text>
+  <text x="10" y="81" class="axis" font-size="9">max 206</text>
+  <polygon points="74,82 74.0,64.4 102.7,68.2 131.5,71.2 160.2,75.0 188.9,76.5 217.6,78.0 246.4,79.2 275.1,78.3 303.8,78.1 332.5,75.9 361.3,72.0 390.0,67.1 390,82" fill="#DCC086" fill-opacity="0.12"/>
+  <polyline points="74.0,64.4 102.7,68.2 131.5,71.2 160.2,75.0 188.9,76.5 217.6,78.0 246.4,79.2 275.1,78.3 303.8,78.1 332.5,75.9 361.3,72.0 390.0,67.1" fill="none" stroke="#8F6430" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" pathLength="1000"/>
+</g><g class="fade-dots">
+  <text x="10" y="112" class="citylab" font-size="11.5">Karachi</text>
+  <text x="10" y="125" class="axis" font-size="9">max 102</text>
+  
+  <polyline points="74.0,117.2 102.7,120.4 131.5,122.0 160.2,123.3 188.9,123.9 217.6,123.6 246.4,123.5 275.1,124.1 303.8,123.6 332.5,122.6 361.3,118.7 390.0,117.8" fill="none" stroke="#B9CFE0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" pathLength="1000"/>
+</g><g class="fade-dots">
+  <text x="10" y="156" class="citylab" font-size="11.5">Lahore</text>
+  <text x="10" y="169" class="axis" font-size="9">max 289</text>
+  
+  <polyline points="74.0,150.7 102.7,154.2 131.5,162.3 160.2,162.8 188.9,163.2 217.6,164.9 246.4,165.5 275.1,165.8 303.8,164.7 332.5,159.3 361.3,145.2 390.0,146.0" fill="none" stroke="#B9CFE0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" pathLength="1000"/>
+</g><g class="fade-dots">
+  <text x="10" y="200" class="citylab" font-size="11.5">Mumbai</text>
+  <text x="10" y="213" class="axis" font-size="9">max 87</text>
+  
+  <polyline points="74.0,206.5 102.7,207.8 131.5,209.8 160.2,211.3 188.9,211.9 217.6,212.8 246.4,213.1 275.1,213.1 303.8,212.9 332.5,210.4 361.3,207.8 390.0,206.7" fill="none" stroke="#B9CFE0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" pathLength="1000"/>
+</g><g class="fade-dots">
+  <text x="10" y="244" class="citylab" font-size="11.5">New Delhi</text>
+  <text x="10" y="257" class="axis" font-size="9">max 215</text>
+  
+  <polyline points="74.0,240.6 102.7,248.0 131.5,251.2 160.2,251.3 188.9,253.2 217.6,254.0 246.4,255.4 275.1,255.7 303.8,255.2 332.5,250.8 361.3,239.6 390.0,241.8" fill="none" stroke="#B9CFE0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" pathLength="1000"/>
+</g><g class="fade-dots">
+  <text x="10" y="288" class="citylab" font-size="11.5">Rangoon</text>
+  <text x="10" y="301" class="axis" font-size="9">max 50</text>
+  
+  <polyline points="74.0,298.3 102.7,297.7 131.5,298.3 160.2,299.1 188.9,300.7 217.6,301.5 246.4,301.6 275.1,301.6 303.8,301.4 332.5,301.0 361.3,300.3 390.0,299.5" fill="none" stroke="#B9CFE0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" pathLength="1000"/>
+</g>
+</svg>
+          <p class="note">All seven cities share the South Asian heartbeat; Dhaka (dark) runs near the top
+          of the region for most of the year.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ Q3 ============================ -->
+<section id="risk">
+  <div class="wrap">
+    <div class="qhead">
+      <span class="qtag">QUESTION 03</span>
+      <h2 class="reveal">Is it getting better?</h2>
+      <p class="answer reveal" data-d="1">
+        <strong>No — and that is the finding.</strong> Since 2017 Dhaka's annual mean has oscillated between
+        77 and 119 µg/m³ with no direction; 2024 landed <strong>+4.4% vs 2023</strong>.
+        And the 2024–25 dry season delivered <strong>135 consecutive days</strong> of
+        Unhealthy-or-worse air — a streak that ended on <strong>24 March 2025</strong>, the day the
+        monitor itself was switched off.<sup class="r"><a href="#sources">4</a></sup>
+      </p>
+    </div>
+    <div class="grid2">
+      <div class="card reveal" data-d="1">
+        <div class="chart-title">
+          <div>
+            <h3>Nine years, no trend</h3>
+            <div class="sub">Dhaka annual mean PM2.5 · complete years only (≥200 valid days)</div>
+          </div>
+          <a class="qchip" href="#build">q08_dhaka_annual_trend</a>
+        </div>
+        <svg viewBox="0 0 600 330" role="img" aria-label="Dhaka annual mean PM2.5, 2017 to 2024, no clear trend" style="width:100%;height:auto;display:block;margin-top:8px">
+  <title>Dhaka annual mean PM2.5, complete years</title>
+<line x1="46" y1="290.0" x2="582" y2="290.0" stroke="#E9F1F8"/><text x="39" y="294.0" text-anchor="end" class="axis">0</text><line x1="46" y1="239.2" x2="582" y2="239.2" stroke="#E9F1F8"/><text x="39" y="243.2" text-anchor="end" class="axis">25</text><line x1="46" y1="188.5" x2="582" y2="188.5" stroke="#E9F1F8"/><text x="39" y="192.5" text-anchor="end" class="axis">50</text><line x1="46" y1="137.7" x2="582" y2="137.7" stroke="#E9F1F8"/><text x="39" y="141.7" text-anchor="end" class="axis">75</text><line x1="46" y1="86.9" x2="582" y2="86.9" stroke="#E9F1F8"/><text x="39" y="90.9" text-anchor="end" class="axis">100</text><line x1="46" y1="36.2" x2="582" y2="36.2" stroke="#E9F1F8"/><text x="39" y="40.2" text-anchor="end" class="axis">125</text><line x1="46" y1="279.8" x2="582" y2="279.8" stroke="#0C87CE" stroke-dasharray="5 4" stroke-width="1.5"/><text x="50" y="273.8" class="axis" fill="#0C87CE">WHO annual guideline: 5</text>
+  <polyline class="draw" points="46.0,134.2 135.3,112.9 224.7,116.6 314.0,84.5 403.3,49.2 492.7,98.1 582.0,89.6" fill="none" stroke="#8F6430" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1000"/>
+  <g class="fade-dots">
+<circle cx="46.0" cy="134.2" r="5" fill="#FDFEFF" stroke="#8F6430" stroke-width="2.6"/><circle cx="135.3" cy="112.9" r="5" fill="#FDFEFF" stroke="#8F6430" stroke-width="2.6"/><circle cx="224.7" cy="116.6" r="5" fill="#FDFEFF" stroke="#8F6430" stroke-width="2.6"/><circle cx="314.0" cy="84.5" r="5" fill="#FDFEFF" stroke="#8F6430" stroke-width="2.6"/><circle cx="403.3" cy="49.2" r="5" fill="#FDFEFF" stroke="#8F6430" stroke-width="2.6"/><circle cx="492.7" cy="98.1" r="5" fill="#FDFEFF" stroke="#8F6430" stroke-width="2.6"/><circle cx="582.0" cy="89.6" r="5" fill="#FDFEFF" stroke="#8F6430" stroke-width="2.6"/>
+  </g>
+<text x="46.0" y="122.2" text-anchor="start" class="svg-val" font-size="12">76.7</text><text x="46.0" y="310" text-anchor="middle" class="axis2">2017</text><text x="135.3" y="100.9" text-anchor="middle" class="svg-val" font-size="12">87.2</text><text x="135.3" y="310" text-anchor="middle" class="axis2">2019</text><text x="224.7" y="104.6" text-anchor="middle" class="svg-val" font-size="12">85.4</text><text x="224.7" y="310" text-anchor="middle" class="axis2">2020</text><text x="314.0" y="72.5" text-anchor="middle" class="svg-val" font-size="12">101.2</text><text x="314.0" y="310" text-anchor="middle" class="axis2">2021</text><text x="403.3" y="37.2" text-anchor="middle" class="svg-val" font-size="12">118.6</text><text x="403.3" y="310" text-anchor="middle" class="axis2">2022</text><text x="492.7" y="86.1" text-anchor="middle" class="svg-val" font-size="12">94.5</text><text x="492.7" y="310" text-anchor="middle" class="axis2">2023</text><text x="582.0" y="77.6" text-anchor="end" class="svg-val" font-size="12">98.7</text><text x="582.0" y="310" text-anchor="middle" class="axis2">2024</text>
+<text x="135.3" y="130.9" text-anchor="middle" class="svg-sub" fill="#8F6430" font-size="10.5">+13.7%</text><text x="224.7" y="134.6" text-anchor="middle" class="svg-sub" fill="#0C87CE" font-size="10.5">-2.1%</text><text x="314.0" y="102.5" text-anchor="middle" class="svg-sub" fill="#8F6430" font-size="10.5">+18.5%</text><text x="403.3" y="67.2" text-anchor="middle" class="svg-sub" fill="#8F6430" font-size="10.5">+17.2%</text><text x="492.7" y="116.1" text-anchor="middle" class="svg-sub" fill="#0C87CE" font-size="10.5">-20.3%</text><text x="582.0" y="107.6" text-anchor="middle" class="svg-sub" fill="#8F6430" font-size="10.5">+4.4%</text>
+  <text x="46" y="326" class="axis">µg/m³ · 2018 excluded (173 valid days) · % = change vs previous year</text>
+</svg>
+        <p class="note">2018 is missing on purpose: only 173 valid days. 2016 and 2025 are partial.
+        Excluding thin years is what stops a coverage artifact from faking a trend.</p>
+      </div>
+      <div class="stack">
+        <div class="card reveal" data-d="2">
+          <div class="chart-title">
+            <div>
+              <h3>What a year is made of</h3>
+              <div class="sub">Dhaka days by US EPA AQI category, per year</div>
+            </div>
+            <a class="qchip" href="#build">q06_dhaka_aqi_mix</a>
+          </div>
+          <svg viewBox="0 0 400 302" role="img" aria-label="Days per year by AQI category in Dhaka: Unhealthy and worse dominate" style="width:100%;height:auto;display:block;margin-top:8px">
+  <title>Dhaka days by AQI category per year</title>
+<line x1="34" y1="194.8" x2="390" y2="194.8" stroke="#E9F1F8"/><text x="29" y="198.8" text-anchor="end" class="axis">100</text><line x1="34" y1="131.5" x2="390" y2="131.5" stroke="#E9F1F8"/><text x="29" y="135.5" text-anchor="end" class="axis">200</text><line x1="34" y1="68.3" x2="390" y2="68.3" stroke="#E9F1F8"/><text x="29" y="72.3" text-anchor="end" class="axis">300</text>
+<rect x="41.8" y="247.9" width="20" height="10.1" fill="#C08A45"><title>2016 unhealthy: 16 days</title></rect><rect x="41.8" y="227.6" width="20" height="20.2" fill="#96622D"><title>2016 very unhealthy: 32 days</title></rect><rect x="41.8" y="225.7" width="20" height="1.9" fill="#66421F"><title>2016 hazardous: 3 days</title></rect><rect x="77.4" y="256.1" width="20" height="1.9" fill="#7CC4EC"><title>2017 good: 3 days</title></rect><rect x="77.4" y="211.8" width="20" height="44.3" fill="#EAD9B4"><title>2017 moderate: 70 days</title></rect><rect x="77.4" y="171.4" width="20" height="40.5" fill="#DCC086"><title>2017 usg: 64 days</title></rect><rect x="77.4" y="118.9" width="20" height="52.5" fill="#C08A45"><title>2017 unhealthy: 83 days</title></rect><rect x="77.4" y="91.7" width="20" height="27.2" fill="#96622D"><title>2017 very unhealthy: 43 days</title></rect><rect x="77.4" y="86.0" width="20" height="5.7" fill="#66421F"><title>2017 hazardous: 9 days</title></rect><rect x="113.0" y="227.0" width="20" height="31.0" fill="#EAD9B4"><title>2018 moderate: 49 days</title></rect><rect x="113.0" y="201.1" width="20" height="25.9" fill="#DCC086"><title>2018 usg: 41 days</title></rect><rect x="113.0" y="182.1" width="20" height="19.0" fill="#C08A45"><title>2018 unhealthy: 30 days</title></rect><rect x="113.0" y="151.8" width="20" height="30.4" fill="#96622D"><title>2018 very unhealthy: 48 days</title></rect><rect x="113.0" y="149.2" width="20" height="2.5" fill="#66421F"><title>2018 hazardous: 4 days</title></rect><rect x="148.6" y="257.4" width="20" height="0.6" fill="#7CC4EC"><title>2019 good: 1 days</title></rect><rect x="148.6" y="203.0" width="20" height="54.4" fill="#EAD9B4"><title>2019 moderate: 86 days</title></rect><rect x="148.6" y="161.9" width="20" height="41.1" fill="#DCC086"><title>2019 usg: 65 days</title></rect><rect x="148.6" y="98.6" width="20" height="63.2" fill="#C08A45"><title>2019 unhealthy: 100 days</title></rect><rect x="148.6" y="49.9" width="20" height="48.7" fill="#96622D"><title>2019 very unhealthy: 77 days</title></rect><rect x="148.6" y="40.4" width="20" height="9.5" fill="#66421F"><title>2019 hazardous: 15 days</title></rect><rect x="184.2" y="256.7" width="20" height="1.3" fill="#7CC4EC"><title>2020 good: 2 days</title></rect><rect x="184.2" y="197.9" width="20" height="58.8" fill="#EAD9B4"><title>2020 moderate: 93 days</title></rect><rect x="184.2" y="155.5" width="20" height="42.4" fill="#DCC086"><title>2020 usg: 67 days</title></rect><rect x="184.2" y="105.6" width="20" height="50.0" fill="#C08A45"><title>2020 unhealthy: 79 days</title></rect><rect x="184.2" y="51.8" width="20" height="53.8" fill="#96622D"><title>2020 very unhealthy: 85 days</title></rect><rect x="184.2" y="45.5" width="20" height="6.3" fill="#66421F"><title>2020 hazardous: 10 days</title></rect><rect x="219.8" y="256.7" width="20" height="1.3" fill="#7CC4EC"><title>2021 good: 2 days</title></rect><rect x="219.8" y="218.8" width="20" height="37.9" fill="#EAD9B4"><title>2021 moderate: 60 days</title></rect><rect x="219.8" y="183.4" width="20" height="35.4" fill="#DCC086"><title>2021 usg: 56 days</title></rect><rect x="219.8" y="125.2" width="20" height="58.2" fill="#C08A45"><title>2021 unhealthy: 92 days</title></rect><rect x="219.8" y="72.7" width="20" height="52.5" fill="#96622D"><title>2021 very unhealthy: 83 days</title></rect><rect x="219.8" y="60.7" width="20" height="12.0" fill="#66421F"><title>2021 hazardous: 19 days</title></rect><rect x="255.4" y="254.8" width="20" height="3.2" fill="#EAD9B4"><title>2022 moderate: 5 days</title></rect><rect x="255.4" y="239.0" width="20" height="15.8" fill="#DCC086"><title>2022 usg: 25 days</title></rect><rect x="255.4" y="180.8" width="20" height="58.2" fill="#C08A45"><title>2022 unhealthy: 92 days</title></rect><rect x="255.4" y="135.9" width="20" height="44.9" fill="#96622D"><title>2022 very unhealthy: 71 days</title></rect><rect x="255.4" y="124.6" width="20" height="11.4" fill="#66421F"><title>2022 hazardous: 18 days</title></rect><rect x="291.0" y="228.9" width="20" height="29.1" fill="#EAD9B4"><title>2023 moderate: 46 days</title></rect><rect x="291.0" y="190.3" width="20" height="38.6" fill="#DCC086"><title>2023 usg: 61 days</title></rect><rect x="291.0" y="116.3" width="20" height="74.0" fill="#C08A45"><title>2023 unhealthy: 117 days</title></rect><rect x="291.0" y="80.3" width="20" height="36.0" fill="#96622D"><title>2023 very unhealthy: 57 days</title></rect><rect x="291.0" y="69.5" width="20" height="10.8" fill="#66421F"><title>2023 hazardous: 17 days</title></rect><rect x="326.6" y="226.4" width="20" height="31.6" fill="#EAD9B4"><title>2024 moderate: 50 days</title></rect><rect x="326.6" y="180.8" width="20" height="45.5" fill="#DCC086"><title>2024 usg: 72 days</title></rect><rect x="326.6" y="104.3" width="20" height="76.5" fill="#C08A45"><title>2024 unhealthy: 121 days</title></rect><rect x="326.6" y="49.3" width="20" height="55.0" fill="#96622D"><title>2024 very unhealthy: 87 days</title></rect><rect x="326.6" y="36.0" width="20" height="13.3" fill="#66421F"><title>2024 hazardous: 21 days</title></rect><rect x="362.2" y="244.7" width="20" height="13.3" fill="#C08A45"><title>2025 unhealthy: 21 days</title></rect><rect x="362.2" y="215.6" width="20" height="29.1" fill="#96622D"><title>2025 very unhealthy: 46 days</title></rect><rect x="362.2" y="205.5" width="20" height="10.1" fill="#66421F"><title>2025 hazardous: 16 days</title></rect>
+<text x="51.8" y="273" text-anchor="middle" class="axis2" font-size="10">2016*</text><text x="51.8" y="286" text-anchor="middle" class="axis" font-size="9">51d</text><text x="87.4" y="273" text-anchor="middle" class="axis2" font-size="10">2017</text><text x="87.4" y="286" text-anchor="middle" class="axis" font-size="9">272d</text><text x="123.0" y="273" text-anchor="middle" class="axis2" font-size="10">2018</text><text x="123.0" y="286" text-anchor="middle" class="axis" font-size="9">173d</text><text x="158.6" y="273" text-anchor="middle" class="axis2" font-size="10">2019</text><text x="158.6" y="286" text-anchor="middle" class="axis" font-size="9">346d</text><text x="194.2" y="273" text-anchor="middle" class="axis2" font-size="10">2020</text><text x="194.2" y="286" text-anchor="middle" class="axis" font-size="9">336d</text><text x="229.8" y="273" text-anchor="middle" class="axis2" font-size="10">2021</text><text x="229.8" y="286" text-anchor="middle" class="axis" font-size="9">312d</text><text x="265.4" y="273" text-anchor="middle" class="axis2" font-size="10">2022</text><text x="265.4" y="286" text-anchor="middle" class="axis" font-size="9">212d</text><text x="301.0" y="273" text-anchor="middle" class="axis2" font-size="10">2023</text><text x="301.0" y="286" text-anchor="middle" class="axis" font-size="9">298d</text><text x="336.6" y="273" text-anchor="middle" class="axis2" font-size="10">2024</text><text x="336.6" y="286" text-anchor="middle" class="axis" font-size="9">351d</text><text x="372.2" y="273" text-anchor="middle" class="axis2" font-size="10">2025*</text><text x="372.2" y="286" text-anchor="middle" class="axis" font-size="9">83d</text>
+  <text x="34" y="298" class="axis">days per year · * partial</text>
+</svg>
+          <div class="legend">
+            <span><i style="background:#7CC4EC"></i>Good</span>
+            <span><i style="background:#EAD9B4"></i>Moderate</span>
+            <span><i style="background:#DCC086"></i>USG</span>
+            <span><i style="background:#C08A45"></i>Unhealthy</span>
+            <span><i style="background:#96622D"></i>Very Unhealthy</span>
+            <span><i style="background:#66421F"></i>Hazardous</span>
+          </div>
+          <p class="note">“Good” days are a rounding error: 8 (yes, 8) across nine years. 2025* covers
+          Jan–Mar only — all 83 of them Unhealthy or worse.</p>
+        </div>
+      </div>
+    </div>
+    <div class="card reveal" data-d="3" style="margin-top:22px">
+      <div class="chart-title">
+        <div>
+          <h3>The ten worst days on record</h3>
+          <div class="sub">All in the dry season · all rated Hazardous · full table in sql/results/q09_worst_days_on_record.csv</div>
+        </div>
+        <a class="qchip" href="#build">q09_worst_days</a>
+      </div>
+          <table class="mini">
+      <thead><tr><th>Date</th><th class="num">µg/m³</th><th>Category</th><th>Season</th><th>Day</th></tr></thead>
+      <tbody>
+      <tr style="background:#FBF7EF">
+        <td>2025-01-22</td>
+        <td class="num">388</td>
+        <td><span class="pill" style="background:#66421F;color:#fff">Hazardous</span></td>
+        <td>Dry</td>
+        <td>Wed</td>
+      </tr>      <tr>
+        <td>2022-12-25</td>
+        <td class="num">351</td>
+        <td><span class="pill" style="background:#66421F;color:#fff">Hazardous</span></td>
+        <td>Dry</td>
+        <td>Sun</td>
+      </tr>      <tr>
+        <td>2021-01-19</td>
+        <td class="num">345</td>
+        <td><span class="pill" style="background:#66421F;color:#fff">Hazardous</span></td>
+        <td>Dry</td>
+        <td>Tue</td>
+      </tr>      <tr>
+        <td>2023-01-26</td>
+        <td class="num">334</td>
+        <td><span class="pill" style="background:#66421F;color:#fff">Hazardous</span></td>
+        <td>Dry</td>
+        <td>Thu</td>
+      </tr>      <tr>
+        <td>2025-01-29</td>
+        <td class="num">332</td>
+        <td><span class="pill" style="background:#66421F;color:#fff">Hazardous</span></td>
+        <td>Dry</td>
+        <td>Wed</td>
+      </tr>      <tr>
+        <td>2019-02-15</td>
+        <td class="num">330</td>
+        <td><span class="pill" style="background:#66421F;color:#fff">Hazardous</span></td>
+        <td>Dry</td>
+        <td>Fri</td>
+      </tr>      <tr>
+        <td>2022-01-31</td>
+        <td class="num">328</td>
+        <td><span class="pill" style="background:#66421F;color:#fff">Hazardous</span></td>
+        <td>Dry</td>
+        <td>Mon</td>
+      </tr>      <tr>
+        <td>2019-02-03</td>
+        <td class="num">321</td>
+        <td><span class="pill" style="background:#66421F;color:#fff">Hazardous</span></td>
+        <td>Dry</td>
+        <td>Sun</td>
+      </tr>      <tr>
+        <td>2021-03-21</td>
+        <td class="num">318</td>
+        <td><span class="pill" style="background:#66421F;color:#fff">Hazardous</span></td>
+        <td>Dry</td>
+        <td>Sun</td>
+      </tr>      <tr>
+        <td>2021-01-20</td>
+        <td class="num">315</td>
+        <td><span class="pill" style="background:#66421F;color:#fff">Hazardous</span></td>
+        <td>Dry</td>
+        <td>Wed</td>
+      </tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ reliability ============================ -->
+<section id="data" class="alt">
+  <div class="wrap">
+    <div class="qhead">
+      <span class="qtag">DATA RELIABILITY</span>
+      <h2 class="reveal">Can these numbers be trusted?</h2>
+      <p class="answer reveal" data-d="1">
+        They come from <strong>reference-grade BAM instruments</strong> — the US diplomatic network —
+        one monitor per city, published to the open OpenAQ archive.<sup class="r"><a href="#sources">2</a></sup>
+        390,733 monitor-hours passed the quality gates (≥18 of 24 hours for a valid day).
+        The catch: <strong>five of the seven monitors went dark in March 2025</strong> when the US State
+        Department ended its global monitoring programme.<sup class="r"><a href="#sources">4</a></sup>
+        This dataset is now, literally, irreplaceable.
+      </p>
+    </div>
+    <div class="card reveal" data-d="1">
+      <div class="chart-title">
+        <div>
+          <h3>Monitor coverage, 2016 – 2026</h3>
+          <div class="sub">First to last reported day · valid-day counts per monitor</div>
+        </div>
+        <a class="qchip" href="#build">q12_data_coverage</a>
+      </div>
+      <svg viewBox="0 0 1088 310" role="img" aria-label="Monitor coverage timeline: five monitors stop in March 2025" style="width:100%;height:auto;display:block;margin-top:6px">
+  <title>Monitor coverage, first to last reported day</title>
+<line x1="128.4" y1="28" x2="128.4" y2="270" stroke="#EDF3F9"/><text x="128.4" y="22" text-anchor="middle" class="axis">2017</text><line x1="209.6" y1="28" x2="209.6" y2="270" stroke="#EDF3F9"/><text x="209.6" y="22" text-anchor="middle" class="axis">2018</text><line x1="290.7" y1="28" x2="290.7" y2="270" stroke="#EDF3F9"/><text x="290.7" y="22" text-anchor="middle" class="axis">2019</text><line x1="371.8" y1="28" x2="371.8" y2="270" stroke="#EDF3F9"/><text x="371.8" y="22" text-anchor="middle" class="axis">2020</text><line x1="453.1" y1="28" x2="453.1" y2="270" stroke="#EDF3F9"/><text x="453.1" y="22" text-anchor="middle" class="axis">2021</text><line x1="534.2" y1="28" x2="534.2" y2="270" stroke="#EDF3F9"/><text x="534.2" y="22" text-anchor="middle" class="axis">2022</text><line x1="615.3" y1="28" x2="615.3" y2="270" stroke="#EDF3F9"/><text x="615.3" y="22" text-anchor="middle" class="axis">2023</text><line x1="696.4" y1="28" x2="696.4" y2="270" stroke="#EDF3F9"/><text x="696.4" y="22" text-anchor="middle" class="axis">2024</text><line x1="777.8" y1="28" x2="777.8" y2="270" stroke="#EDF3F9"/><text x="777.8" y="22" text-anchor="middle" class="axis">2025</text><line x1="858.9" y1="28" x2="858.9" y2="270" stroke="#EDF3F9"/><text x="858.9" y="22" text-anchor="middle" class="axis">2026</text>
+  <line x1="792.9" y1="32" x2="792.9" y2="270" stroke="#6E4A24" stroke-dasharray="4 4" stroke-width="1.6"/>
+  <text x="798.9" y="280" class="axis" fill="#6E4A24">US monitoring programme ends — Mar 2025</text>
+
+  <g class="fade-dots">
+    <text x="96" y="56" text-anchor="end" class="citylab" font-size="12" font-weight="700">Dhaka</text>
+    <rect x="116.7" y="45" width="679.3" height="14" rx="7" fill="#C29751" fill-opacity="1"/>
+    <rect x="116.7" y="45" width="679.3" height="14" rx="7" fill="none" stroke="#6E4A24" stroke-width="1.4"/>
+    <circle cx="796.0" cy="52.0" r="4" fill="#6E4A24"/>
+    <text x="952" y="56" class="svg-sub">2,434 valid days · stopped Mar 2025</text>
+  </g>
+  <g class="fade-dots">
+    <text x="96" y="90" text-anchor="end" class="citylab" font-size="12">New Delhi</text>
+    <rect x="116.7" y="79" width="816.4" height="14" rx="7" fill="#23A3E0" fill-opacity="0.9"/>
+    
+    <circle cx="933.1" cy="86.0" r="4" fill="#0C87CE"/>
+    <text x="952" y="90" class="svg-sub">2,928 valid days · still live</text>
+  </g>
+  <g class="fade-dots">
+    <text x="96" y="124" text-anchor="end" class="citylab" font-size="12">Mumbai</text>
+    <rect x="116.7" y="113" width="816.4" height="14" rx="7" fill="#23A3E0" fill-opacity="0.9"/>
+    
+    <circle cx="933.1" cy="120.0" r="4" fill="#0C87CE"/>
+    <text x="952" y="124" class="svg-sub">2,411 valid days · still live</text>
+  </g>
+  <g class="fade-dots">
+    <text x="96" y="158" text-anchor="end" class="citylab" font-size="12">Lahore</text>
+    <rect x="322.2" y="147" width="469.3" height="14" rx="7" fill="#C29751" fill-opacity="0.9"/>
+    
+    <circle cx="791.6" cy="154.0" r="4" fill="#6E4A24"/>
+    <text x="952" y="158" class="svg-sub">1,466 valid days · stopped Mar 2025</text>
+  </g>
+  <g class="fade-dots">
+    <text x="96" y="192" text-anchor="end" class="citylab" font-size="12">Karachi</text>
+    <rect x="322.2" y="181" width="469.3" height="14" rx="7" fill="#C29751" fill-opacity="0.9"/>
+    
+    <circle cx="791.6" cy="188.0" r="4" fill="#6E4A24"/>
+    <text x="952" y="192" class="svg-sub">1,410 valid days · stopped Mar 2025</text>
+  </g>
+  <g class="fade-dots">
+    <text x="96" y="226" text-anchor="end" class="citylab" font-size="12">Colombo</text>
+    <rect x="188.0" y="215" width="603.6" height="14" rx="7" fill="#C29751" fill-opacity="0.9"/>
+    
+    <circle cx="791.6" cy="222.0" r="4" fill="#6E4A24"/>
+    <text x="952" y="226" class="svg-sub">1,056 valid days · stopped Mar 2025</text>
+  </g>
+  <g class="fade-dots">
+    <text x="96" y="260" text-anchor="end" class="citylab" font-size="12">Rangoon</text>
+    <rect x="327.8" y="249" width="468.4" height="14" rx="7" fill="#C29751" fill-opacity="0.9"/>
+    
+    <circle cx="796.2" cy="256.0" r="4" fill="#6E4A24"/>
+    <text x="952" y="260" class="svg-sub">1,421 valid days · stopped Mar 2025</text>
+  </g>
+</svg>
+      <p class="note">Dhaka's monitor: 2,434 valid days between 9 Nov 2016 and 24 Mar 2025.
+      New Delhi and Mumbai are still reporting today — the archive pull for this project runs to
+      1 Dec 2026.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ build ============================ -->
+<section id="build">
+  <div class="wrap">
+    <div class="qhead">
+      <span class="qtag">HOW IT IS BUILT</span>
+      <h2 class="reveal">From public archive to dashboard</h2>
+      <p class="answer reveal" data-d="1">
+        One reproducible path, five tools, no API keys. This page is the <strong>design blueprint</strong> —
+        <span style="font-family:'IBM Plex Mono',monospace;font-size:14px">powerbi/BUILD_GUIDE.md</span>
+        rebuilds it one-to-one as a native .pbix, visual by visual, with the DAX and the sanity numbers.
+      </p>
+    </div>
+    <div class="steps reveal" data-d="1">
+      <div class="card step">
+        <span class="n">01</span>
+        <h3>OpenAQ archive</h3>
+        <p>Keyless public S3 pulls of 7 US Embassy monitors, 2016–2026, with an honesty log of failed keys.</p>
+      </div>
+      <div class="card step">
+        <span class="n">02</span>
+        <h3>Python + Pandas</h3>
+        <p>Sentinel screens, local-time alignment, and the ≥18-hour day gate — every rule logged.</p>
+      </div>
+      <div class="card step alt-n">
+        <span class="n">03</span>
+        <h3>SQLite star schema</h3>
+        <p>2 dimensions, 2 facts: 390k hourly + 13k monitor-day rows, smart keys, indexed.</p>
+      </div>
+      <div class="card step alt-n">
+        <span class="n">04</span>
+        <h3>13 SQL queries</h3>
+        <p>CTEs, window functions, a gaps-and-islands streak — each result stored as CSV evidence.</p>
+      </div>
+      <div class="card step">
+        <span class="n">05</span>
+        <h3>Power BI + Excel</h3>
+        <p>The blueprint page becomes a themed .pbix; Excel carries the same numbers to stakeholders.</p>
+      </div>
+    </div>
+    <div class="card reveal" data-d="2" style="margin-top:22px">
+      <div class="chart-title">
+        <div>
+          <h3>Repository map</h3>
+          <div class="sub">Tight core, deliverables separated — every folder stands on its own</div>
+        </div>
+      </div>
+      <table class="mini repo">
+        <tbody>
+          <tr><td>data/</td><td>Hourly extract (390k rows, gzipped), monitor registry, tidy daily table</td></tr>
+          <tr><td>python/</td><td>download_data.py · build_model.py · run_queries.py — the whole pipeline</td></tr>
+          <tr><td>sql/</td><td>schema.sql + queries.sql, and results/ with the CSV output of every query</td></tr>
+          <tr><td>db/</td><td>air_quality.db — committed, so anyone can query it right after cloning</td></tr>
+          <tr><td>mockup/</td><td>This design blueprint (index.html) + preview screenshots</td></tr>
+          <tr><td>powerbi/</td><td>theme.json (this page's palette) + BUILD_GUIDE.md</td></tr>
+          <tr><td>excel/</td><td>AirQuality_Summary.xlsx — the one-pager for non-SQL readers</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ sources ============================ -->
+<section id="sources" class="alt">
+  <div class="wrap">
+    <div class="qhead">
+      <span class="qtag">REFERENCES</span>
+      <h2 class="reveal">Sources behind every claim</h2>
+      <p class="answer reveal" data-d="1">
+        Findings are only as good as their references. Each superscript on this page lands here —
+        real documents, checked and linked.
+      </p>
+    </div>
+    <ol class="refs reveal" data-d="1">
+      <li class="card"><div>
+        <div class="t">WHO global air quality guidelines (2021)</div>
+        <div class="d">PM2.5 limits used throughout: 5 µg/m³ annual, 15 µg/m³ 24-hour.</div>
+        <a href="https://www.who.int/publications/i/item/9789240034228" target="_blank" rel="noopener">who.int/publications/i/item/9789240034228</a>
+      </div></li>
+      <li class="card"><div>
+        <div class="t">OpenAQ archive — US Diplomatic Post monitors</div>
+        <div class="d">Keyless public archive; source of all 390,733 monitor-hours analysed here.</div>
+        <a href="https://docs.openaq.org/" target="_blank" rel="noopener">docs.openaq.org</a>
+      </div></li>
+      <li class="card"><div>
+        <div class="t">US EPA AQI breakpoints (PM2.5, 24-hour)</div>
+        <div class="d">Category thresholds behind the flags and the streak: USG &gt; 35.4, Unhealthy &gt; 55.4 µg/m³.</div>
+        <a href="https://aqs.epa.gov/aqsweb/documents/codetables/aqi_breakpoints.html" target="_blank" rel="noopener">aqs.epa.gov/aqsweb/documents/codetables/aqi_breakpoints.html</a>
+      </div></li>
+      <li class="card"><div>
+        <div class="t">The New York Times — “U.S. State Department Shuts Down Pollution Monitoring Abroad”</div>
+        <div class="d">The March 2025 budget decision that switched this dataset off.</div>
+        <a href="https://www.nytimes.com/2025/03/04/climate/state-department-air-monitoring-embassies.html" target="_blank" rel="noopener">nytimes.com/2025/03/04/climate/state-department-air-monitoring-embassies.html</a>
+      </div></li>
+      <li class="card"><div>
+        <div class="t">PNAS — Air pollution after the shutdown of US embassy monitoring</div>
+        <div class="d">Peer-reviewed follow-up: what was lost when the programme ended.</div>
+        <a href="https://www.pnas.org/doi/10.1073/pnas.2605467123" target="_blank" rel="noopener">pnas.org/doi/10.1073/pnas.2605467123</a>
+      </div></li>
+      <li class="card"><div>
+        <div class="t">IQAir newsroom — defunding of US embassy monitoring</div>
+        <div class="d">Independent coverage of the monitoring gap and its global consequences.</div>
+        <a href="https://www.iqair.com/newsroom/defunding-us-embassy-air-quality-monitoring-and-its-global-consequences" target="_blank" rel="noopener">iqair.com/newsroom/defunding-us-embassy-air-quality-monitoring</a>
+      </div></li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap row">
+    <div>
+      <div class="brandline">
+        <svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+          <path d="M20.5 17.5H7a4.5 4.5 0 1 1 .9-8.9A5.5 5.5 0 0 1 18.4 7a4.75 4.75 0 0 1 2.1 10.5Z" fill="#CFE7FA"/>
+          <path d="M6 20.5h14" stroke="#0C87CE" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M9 23h8" stroke="#C9A15C" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        Dhaka Air Intelligence
+      </div>
+      <p>Design blueprint for the Power BI report — numbers regenerate from
+      <span style="font-family:'IBM Plex Mono',monospace">sql/results/</span> via
+      <span style="font-family:'IBM Plex Mono',monospace">python/run_queries.py</span>.
+      Data: OpenAQ archive, US Diplomatic Post monitors, Nov 2016 – Dec 2026. Analysis window for Dhaka:
+      9 Nov 2016 – 24 Mar 2025 (monitor shutdown).</p>
+    </div>
+    <div class="built">
+      Designed &amp; built by<br><b>MD. Aminul Islam Ornab</b><br>
+      Data Analyst · December 2026
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* reveal on scroll + count-up */
+  var els = document.querySelectorAll(".reveal");
+  if (!("IntersectionObserver" in window) || reduce) {
+    for (var i = 0; i < els.length; i++) els[i].classList.add("in");
+    document.querySelectorAll("[data-n]").forEach(function (n) {
+      n.textContent = n.getAttribute("data-n");
+    });
+  } else {
+    var seen = new WeakSet();
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting || seen.has(e.target)) return;
+        seen.add(e.target);
+        e.target.classList.add("in");
+        e.target.querySelectorAll("[data-n]").forEach(function (n) {
+          if (n.dataset.done) return;
+          n.dataset.done = "1";
+          var target = parseFloat(n.getAttribute("data-n"));
+          var dec = parseInt(n.getAttribute("data-dec") || "0", 10);
+          var t0 = null, dur = 1100;
+          function tick(t) {
+            if (!t0) t0 = t;
+            var p = Math.min((t - t0) / dur, 1);
+            var eased = 1 - Math.pow(1 - p, 3);
+            n.textContent = (target * eased).toFixed(dec);
+            if (p < 1) requestAnimationFrame(tick);
+          }
+          requestAnimationFrame(tick);
+        });
+      });
+    }, { threshold: 0.18, rootMargin: "0px 0px -40px 0px" });
+    for (var j = 0; j < els.length; j++) io.observe(els[j]);
+  }
+
+  /* scroll-spy for the pill nav */
+  var links = document.querySelectorAll("nav .links a");
+  var sections = [];
+  links.forEach(function (a) {
+    var id = a.getAttribute("href").slice(1);
+    var el = document.getElementById(id);
+    if (el) sections.push({ a: a, el: el });
+  });
+  function spy() {
+    var pos = window.scrollY + window.innerHeight * 0.32;
+    var current = sections[0];
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i].el.offsetTop <= pos) current = sections[i];
+    }
+    links.forEach(function (a) { a.classList.remove("active"); });
+    if (current) current.a.classList.add("active");
+  }
+  window.addEventListener("scroll", spy, { passive: true });
+  spy();
+})();
+</script>
+</body>
+</html>
