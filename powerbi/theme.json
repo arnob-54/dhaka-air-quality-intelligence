@@ -1,0 +1,59 @@
+{
+  "name": "Dhaka Air Intelligence",
+  "dataColors": [
+    "#0C87CE",
+    "#23A3E0",
+    "#7CC4EC",
+    "#EAD9B4",
+    "#DCC086",
+    "#C29751",
+    "#AF8140",
+    "#8F6430",
+    "#6E4A24",
+    "#66421F"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#16324A",
+  "tableAccent": "#0C87CE",
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          { "solid": { "color": "#FFFFFF" } }
+        ],
+        "border": [
+          {
+            "show": true,
+            "color": "#E2EDF6",
+            "radius": 12
+          }
+        ],
+        "title": [
+          {
+            "show": true,
+            "fontColor": "#16324A",
+            "fontSize": 12,
+            "fontFamily": "Segoe UI Semibold"
+          }
+        ],
+        "labels": [
+          {
+            "color": "#46607A",
+            "fontSize": 9,
+            "fontFamily": "Segoe UI"
+          }
+        ]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [
+          { "solid": { "color": "#FDFEFF" } }
+        ],
+        "outspace": [
+          { "solid": { "color": "#F4FAFE" } }
+        ]
+      }
+    }
+  }
+}
