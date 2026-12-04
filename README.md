@@ -36,7 +36,8 @@ Every number above is produced by a named query in [`sql/queries.sql`](sql/queri
 | [`python/`](python/) | `download_data.py` (re-pull the archive, keyless) · `build_model.py` (star schema) · `run_queries.py` (run the library, store CSVs) |
 | [`sql/`](sql/) | `schema.sql` + `queries.sql` (13 queries, one business question each) + `results/` (CSV evidence) |
 | [`db/`](db/) | `air_quality.db` — committed, so anyone can query it right after cloning |
-| [`mockup/`](mockup/) | The dashboard design blueprint (`index.html`, self-contained) + preview screenshots |
+| [`mockup/`](mockup/) | Preview screenshots of the dashboard design |
+| [`docs/`](docs/) | Live dashboard page (`index.html`) — hosted on GitHub Pages |
 | [`powerbi/`](powerbi/) | `theme.json` (the blueprint's palette) + `BUILD_GUIDE.md` (visual-by-visual rebuild with DAX sanity values) |
 | [`excel/`](excel/) | `AirQuality_Summary.xlsx` — live formulas, native charts, the one-pager for non-SQL readers |
 
@@ -64,7 +65,7 @@ python3 python/download_data.py
 
 ## The dashboard
 
-The report design lives in [`mockup/index.html`](mockup/index.html) — a
+The report design lives in [`docs/index.html`](docs/index.html) (also [viewable live](https://arnob-54.github.io/dhaka-air-quality-intelligence/)) — a
 self-contained blueprint with the full story: ranking, seasonality heatmap,
 intra-day rhythm, risk trend, and the data-reliability timeline.
 [`powerbi/BUILD_GUIDE.md`](powerbi/BUILD_GUIDE.md) rebuilds it as a native
