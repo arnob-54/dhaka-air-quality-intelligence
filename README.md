@@ -2,9 +2,9 @@
 
 **How bad is Dhaka's air, really? Nine years of reference-grade monitoring, three business questions, and every number traceable to a named SQL query.**
 
-![Dashboard blueprint — overview](mockup/preview-hero.png)
+**Live dashboard → [https://arnob-54.github.io/Dhaka-Air-Quality-Intelligence/](https://arnob-54.github.io/Dhaka-Air-Quality-Intelligence/)**
 
-An end-to-end data analytics project: **390,733 quality-gated monitor-hours** from seven US Embassy reference monitors (Dhaka + six South Asian peers, 2016–2026), pulled from the keyless public OpenAQ archive, cleaned in **Python**, modelled as a star schema in **SQLite**, answered with **13 documented SQL queries**, and delivered as a **Power BI report** (design blueprint + build guide), an **Excel summary workbook**, and a **design mockup** you are looking at above.
+An end-to-end data analytics project: **390,733 quality-gated monitor-hours** from seven US Embassy reference monitors (Dhaka + six South Asian peers, 2016–2026), pulled from the keyless public OpenAQ archive, cleaned in **Python**, modelled as a star schema in **SQLite**, answered with **13 documented SQL queries**, and delivered as a **Power BI report** (design blueprint + build guide), an **Excel summary workbook**, and a **design mockup** you can find below.
 
 Built by **MD. Aminul Islam Ornab** — Data Analyst portfolio, December 2026.
 
